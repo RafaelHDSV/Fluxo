@@ -6,7 +6,7 @@ import { buildDedupeHash, toNumber } from '../../lib/money.js'
 import { requireAuth } from '../../middleware/auth.js'
 import { suggestCategoryId } from '../categories/suggestCategory.js'
 import { applyDescriptionRules } from './applyDescriptionRules.js'
-import { parseCsv, parseOfx, parseOfxLedgerBalance } from './parsers.js'
+import { looksLikeSantanderCsv, parseCsv, parseOfx, parseOfxLedgerBalance } from './parsers.js'
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } })
 const router = Router()
@@ -24,6 +24,10 @@ router.post('/preview', upload.single('file'), async (req, res) => {
   const mapping = req.body.mapping ? JSON.parse(String(req.body.mapping)) : undefined
   const parsed = isOfx ? parseOfx(content) : parseCsv(content, mapping)
   const ledgerBalance = isOfx ? parseOfxLedgerBalance(content) : null
+
+  if (!isOfx && looksLikeSantanderCsv(content) && parsed.length === 0) {
+    return res.status(400).json({ error: 'Nenhum lançamento encontrado' })
+  }
 
   const imp = await queryOne<{ id: string }>(
     `insert into ${T.imports} (user_id, filename, source_type, status, account_id, ledger_balance)

@@ -2,7 +2,7 @@
 
 > Guia de produto e entrega deste repositório. Complementa **`docs/context.md`** (contexto operacional para IA e stack).
 
-**Ano:** 2026 | **Estado:** além do MVP — v1.2 (UX, OFX Santander, domínio) + polish mobile escopo A
+**Ano:** 2026 | **Estado:** além do MVP — v1.2 (UX, CSV Santander, domínio) + polish mobile escopo A
 
 ---
 
@@ -27,9 +27,9 @@ Controle financeiro pessoal com o **Dashboard** como tela principal: registrar e
 | Área | Entrega |
 |------|---------|
 | Auth | Cadastro/login Supabase (e-mail/senha); dados sob RLS; telas `/login` e `/register` em shell split (formulário + painel com ilustrações do produto, tema-aware). Perfil e categorias padrão são criados no **primeiro uso da API do Fluxo**, não no cadastro em outro app do projects-v1 |
-| Contas | Débito e cartão; saldo âncora (editável; OFX `LEDGERBAL` legado) |
+| Contas | Débito e cartão; saldo âncora (editável; OFX `LEDGERBAL` só se importar OFX) |
 | Transações | CRUD; filtros de período; crédito com compra + `due_date`; marcar pago **move** o saldo da conta de pagamento |
-| Importações | Legado: CSV/OFX genérico; regras; preview + stepper |
+| Importações | CSV Santander (ritual mensal); CSV/OFX genérico fallback; regras; preview + stepper |
 | Orçamentos | Limite por categoria; progresso e alerta |
 | Investimentos | Caixinhas com progresso (ex-Metas) |
 | Wishlist | Lista de desejos; imagem opcional |
@@ -76,7 +76,7 @@ cd backend && yarn build
 | 2 | Auth | Supabase Auth obrigatório |
 | 3 | API | Express BFF |
 | 4 | Gráficos | Apache ECharts |
-| 5 | Entrada de dados | Lançamento manual; importação CSV/OFX opcional (legado) |
+| 5 | Entrada de dados | Lançamento manual no dia a dia; importação CSV Santander no fechamento do mês |
 | 6 | Moeda | BRL |
 | 7 | Open Finance | Fora (custo) |
 | 8 | Notion | Carga histórica only; sem sync contínuo |

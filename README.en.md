@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>See your money clearly.</strong><br>
-  Personal finance in BRL — dashboard, OFX and budgets in one place.
+  Personal finance in BRL — dashboard, CSV and budgets in one place.
 </p>
 
 <p align="center">
@@ -30,14 +30,14 @@
 
 Spreadsheets and generic apps do not match the bank statement or the card bill. At month-end you lack one view: where the money went and what is still due.
 
-**Fluxo** anchors on the account balance, takes the OFX you already export, and joins entries, budgets and payables — without Open Finance.
+**Fluxo** anchors on the account balance, takes the CSV you export from Santander, and joins entries, budgets and payables — without Open Finance.
 
 ## ✨ What only it guarantees
 
 | | |
 |---|---|
 | 📊 **Month dashboard** | Income, expenses, carried balance and budget alerts in one panel. |
-| 🏦 **OFX/CSV import** | Monthly statement (Santander and legacy), preview and friendly-name rules. |
+| 🏦 **CSV import** | Monthly Santander statement (OFX as fallback), preview and friendly-name rules. |
 | 💳 **Payables with settle** | Card dues; marking paid **moves** the paying account balance. |
 | 🎯 **Budgets by category** | Limit, progress and alert when overspent. |
 | 🔒 **Yours only** | Supabase Auth + RLS on `fluxo_*`; Express BFF. |
@@ -66,7 +66,7 @@ Spreadsheets and generic apps do not match the bank statement or the card bill. 
     <td width="50%"><a href="assets/screenshots/investimentos.png"><img src="assets/screenshots/investimentos.png" alt="Investments"></a><br><sub><b>Investments</b>: boxes with progress</sub></td>
   </tr>
   <tr>
-    <td width="50%"><a href="assets/screenshots/importacoes.png"><img src="assets/screenshots/importacoes.png" alt="Imports"></a><br><sub><b>Imports</b>: OFX/CSV and name rules</sub></td>
+    <td width="50%"><a href="assets/screenshots/importacoes.png"><img src="assets/screenshots/importacoes.png" alt="Imports"></a><br><sub><b>Imports</b>: Santander CSV and name rules</sub></td>
     <td width="50%"><a href="assets/screenshots/relatorios.png"><img src="assets/screenshots/relatorios.png" alt="Reports"></a><br><sub><b>Reports</b>: aggregated period view</sub></td>
   </tr>
   <tr>

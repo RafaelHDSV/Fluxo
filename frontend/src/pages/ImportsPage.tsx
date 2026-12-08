@@ -268,7 +268,8 @@ export function ImportsPage() {
       <header>
         <h1 className="font-display text-2xl font-semibold tracking-tight">Importações</h1>
         <p className="text-muted-foreground">
-          Extrato OFX/CSV, revisão passo a passo e regras de nome/categoria.
+          Extrato CSV do Santander (exportação mensal), revisão passo a passo e regras de
+          nome/categoria.
         </p>
       </header>
 
@@ -298,7 +299,7 @@ export function ImportsPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="import-file">Arquivo OFX ou CSV</Label>
+                  <Label htmlFor="import-file">Arquivo CSV ou OFX</Label>
                   <Input
                     id="import-file"
                     type="file"

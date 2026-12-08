@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Veja seu dinheiro com clareza.</strong><br>
-  Controle financeiro pessoal em BRL — dashboard, OFX e orçamentos no mesmo lugar.
+  Controle financeiro pessoal em BRL — dashboard, CSV e orçamentos no mesmo lugar.
 </p>
 
 <p align="center">
@@ -30,14 +30,14 @@
 
 Planilha e app genérico não batem com o extrato do banco nem com a fatura do cartão. No fim do mês falta uma visão única: para onde foi o dinheiro e o que ainda falta pagar.
 
-**Fluxo** ancora no saldo da conta, aceita o OFX que você já exporta e junta lançamentos, orçamentos e a pagar — sem Open Finance.
+**Fluxo** ancora no saldo da conta, aceita o CSV que você exporta no Santander e junta lançamentos, orçamentos e a pagar — sem Open Finance.
 
 ## ✨ O que só ele garante
 
 | | |
 |---|---|
 | 📊 **Dashboard do mês** | Receitas, despesas, saldo trazido e alertas de orçamento num painel só. |
-| 🏦 **Importação OFX/CSV** | Extrato mensal (Santander e legado), preview e regras de nome amigável. |
+| 🏦 **Importação CSV** | Extrato mensal Santander (OFX como fallback), preview e regras de nome amigável. |
 | 💳 **A pagar com baixa** | Pendências de cartão; marcar pago **move** o saldo da conta. |
 | 🎯 **Orçamentos por categoria** | Limite, progresso e alerta quando estoura. |
 | 🔒 **Só seu** | Supabase Auth + RLS em `fluxo_*`; BFF Express. |
@@ -66,7 +66,7 @@ Planilha e app genérico não batem com o extrato do banco nem com a fatura do c
     <td width="50%"><a href="assets/screenshots/investimentos.png"><img src="assets/screenshots/investimentos.png" alt="Investimentos"></a><br><sub><b>Investimentos</b>: caixinhas com progresso</sub></td>
   </tr>
   <tr>
-    <td width="50%"><a href="assets/screenshots/importacoes.png"><img src="assets/screenshots/importacoes.png" alt="Importações"></a><br><sub><b>Importações</b>: OFX/CSV e regras de nome</sub></td>
+    <td width="50%"><a href="assets/screenshots/importacoes.png"><img src="assets/screenshots/importacoes.png" alt="Importações"></a><br><sub><b>Importações</b>: CSV Santander e regras de nome</sub></td>
     <td width="50%"><a href="assets/screenshots/relatorios.png"><img src="assets/screenshots/relatorios.png" alt="Relatórios"></a><br><sub><b>Relatórios</b>: visão agregada do período</sub></td>
   </tr>
   <tr>

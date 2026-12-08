@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { buildDedupeHash, normalizeDescription } from '../../lib/money.js'
-import { parseCsv, parseOfx } from './parsers.js'
+import { looksLikeSantanderCsv, parseCsv, parseOfx, parseSantanderCsv } from './parsers.js'
 
 const csv = `Data;Descrição;Valor
 01/08/2026;Uber Trip;45,90
@@ -62,5 +62,38 @@ const fitAgo = buildDedupeHash({
   fitid: '046243',
 })
 assert.notEqual(fitJul, fitAgo)
+
+const santanderCsv = `Extrato de conta corrente
+Cliente;Rafael
+Agência;2277
+Conta;01.006810.8
+Período do extrato;08/11/2026 a 07/12/2026
+
+Lançamentos:
+Data;Descrição;Detalhe;Valor;Saldo
+07/12/2026;Pix recebido;Alan Cardoso Madeira Dos;R$ 50,00;R$ 5.460,93
+02/12/2026;Pix enviado;Tuna Pagamentos Ltda;-R$ 116,80;R$ 709,69
+25/11/2026;Resgate cdb/rdb;;R$ 500,00;R$ 657,83
+`
+
+assert.equal(looksLikeSantanderCsv(santanderCsv), true)
+assert.equal(looksLikeSantanderCsv('Data;Descrição;Valor\n01/08/2026;Uber;45,90'), false)
+
+const sRows = parseSantanderCsv(santanderCsv)
+assert.equal(sRows.length, 3)
+assert.equal(sRows[0].date, '2026-12-07')
+assert.equal(sRows[0].description, 'Pix recebido — Alan Cardoso Madeira Dos')
+assert.equal(sRows[0].amount, 50)
+assert.equal(sRows[0].type, 'income')
+assert.equal(sRows[1].description, 'Pix enviado — Tuna Pagamentos Ltda')
+assert.equal(sRows[1].amount, 116.8)
+assert.equal(sRows[1].type, 'expense')
+assert.equal(sRows[2].description, 'Resgate cdb/rdb')
+assert.equal(sRows[2].type, 'income')
+assert.equal((sRows[0].raw as Record<string, string>)['Saldo'], 'R$ 5.460,93')
+
+const viaParseCsv = parseCsv(santanderCsv)
+assert.equal(viaParseCsv.length, 3)
+assert.equal(viaParseCsv[0].type, 'income')
 
 console.log('parsers.test.ts ok')

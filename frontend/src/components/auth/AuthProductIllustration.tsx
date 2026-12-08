@@ -321,7 +321,7 @@ function ScreenInicio() {
           <Upload className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-foreground">Extrato OFX</p>
+          <p className="text-sm font-semibold text-foreground">Extrato CSV</p>
           <p className="font-mono text-[11px] text-muted-foreground">
             Importação mensal · Santander
           </p>

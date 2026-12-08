@@ -22,7 +22,7 @@ export const authPresentation: AuthPresentationConfig = {
   benefits: [
     {
       icon: FileSpreadsheet,
-      text: 'Importação mensal de extrato OFX (Santander)',
+      text: 'Importação mensal do extrato CSV (Santander)',
     },
     {
       icon: PieChart,

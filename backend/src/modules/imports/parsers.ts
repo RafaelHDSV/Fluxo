@@ -23,7 +23,59 @@ function parseDate(value: string) {
   return v.slice(0, 10)
 }
 
+export function looksLikeSantanderCsv(content: string): boolean {
+  const lines = content.replace(/^\uFEFF/, '').split(/\r?\n/)
+  const lancIdx = lines.findIndex((l) => /^lan[cç]amentos:\s*$/i.test(l.trim()))
+  if (lancIdx < 0 || lancIdx + 1 >= lines.length) return false
+  const header = lines[lancIdx + 1]
+  if (!header.includes(';')) return false
+  const headers = header.split(';').map((h) => h.trim().replace(/^"|"$/g, ''))
+  const hasData = headers.some((h) => /^data$/i.test(h))
+  const hasDesc = headers.some((h) => /desc/i.test(h))
+  const hasValor = headers.some((h) => /^valor$/i.test(h))
+  return hasData && hasDesc && hasValor
+}
+
+export function parseSantanderCsv(content: string): ParsedRow[] {
+  const lines = content.replace(/^\uFEFF/, '').split(/\r?\n/)
+  const lancIdx = lines.findIndex((l) => /^lan[cç]amentos:\s*$/i.test(l.trim()))
+  if (lancIdx < 0) return []
+  const headerLine = lines[lancIdx + 1] || ''
+  const headers = headerLine.split(';').map((h) => h.trim().replace(/^"|"$/g, ''))
+  const idx = {
+    date: headers.findIndex((h) => /^data$/i.test(h)),
+    description: headers.findIndex((h) => /^descri/i.test(h)),
+    detail: headers.findIndex((h) => /^detalhe$/i.test(h)),
+    amount: headers.findIndex((h) => /^valor$/i.test(h)),
+  }
+  if (idx.date < 0 || idx.description < 0 || idx.amount < 0) return []
+
+  return lines
+    .slice(lancIdx + 2)
+    .filter((l) => l.trim().length > 0)
+    .map((line): ParsedRow => {
+      const cols = line.split(';').map((c) => c.trim().replace(/^"|"$/g, ''))
+      const amountRaw = cols[idx.amount] || '0'
+      const signed = amountRaw.includes('-') || amountRaw.trim().startsWith('(')
+      const amount = parseBrAmount(amountRaw)
+      const desc = cols[idx.description] || 'Sem descrição'
+      const detail = idx.detail >= 0 ? (cols[idx.detail] || '').trim() : ''
+      const description = detail ? `${desc} — ${detail}` : desc
+      return {
+        date: parseDate(cols[idx.date] || ''),
+        description,
+        amount,
+        type: signed ? 'expense' : 'income',
+        external_fitid: null,
+        raw: Object.fromEntries(headers.map((h, i) => [h, cols[i]])),
+      }
+    })
+    .filter((r) => r.date && r.amount > 0)
+}
+
 export function parseCsv(content: string, mapping?: Partial<Record<string, string>>): ParsedRow[] {
+  if (looksLikeSantanderCsv(content)) return parseSantanderCsv(content)
+
   const lines = content
     .replace(/^\uFEFF/, '')
     .split(/\r?\n/)

@@ -8,7 +8,7 @@ Leia este arquivo no início de qualquer prompt. Detalhe técnico vive no docume
 
 ## Objetivo
 
-Fluxo é um controle financeiro pessoal web: entradas, saídas, contas, categorias, **importação mensal OFX (Santander)**, orçamentos por categoria, investimentos (caixinhas), wishlist, contas a pagar e dashboard/relatórios com Apache ECharts.
+Fluxo é um controle financeiro pessoal web: entradas, saídas, contas, categorias, **importação mensal CSV (Santander)**, orçamentos por categoria, investimentos (caixinhas), wishlist, contas a pagar e dashboard/relatórios com Apache ECharts.
 
 Tagline: *Veja seu dinheiro com clareza.*
 
@@ -32,7 +32,7 @@ Resumo curto — detalhe em [especificacao](especificacao.md); histórico em [hi
 
 > Guia de produto e entrega deste repositório. Complementa **`docs/context.md`** (contexto operacional para IA e stack).
 
-**Ano:** 2026 | **Estado:** além do MVP — v1.2 (UX, OFX Santander, domínio) + polish mobile escopo A
+**Ano:** 2026 | **Estado:** além do MVP — v1.2 (UX, CSV Santander, domínio) + polish mobile escopo A
 
 ---
 
