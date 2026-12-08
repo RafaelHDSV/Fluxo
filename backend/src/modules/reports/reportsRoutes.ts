@@ -1,4 +1,9 @@
 import { Router } from 'express'
+import {
+  getUserComputedBalance,
+  sumUserCash,
+  sumUserOpeningBalances,
+} from '../../lib/accountBalance.js'
 import { effectiveDateSql } from '../../lib/creditCycle.js'
 import { query, queryOne } from '../../lib/db.js'
 import { T } from '../../lib/tables.js'
@@ -42,51 +47,20 @@ router.get('/dashboard', async (req, res) => {
   const fallback = currentMonthBounds()
   const from = bounds.from ?? '2000-01-01'
   const to = bounds.to ?? '2100-12-31'
-  const userId = req.userId
-  const now = new Date()
+  const userId = req.userId!
 
-  const balanceRow = await queryOne<{ sum: string }>(
-    `select coalesce(sum(balance),0) as sum from ${T.accounts}
-     where user_id = $1 and archived = false and type <> 'credit_card'`,
-    [userId],
-  )
-  const accountBalance = toNumber(balanceRow?.sum)
-
-  // Âncora: saldo das contas (editável / atualizado via OFX LEDGERBAL).
-  // Não usar soma histórica de lançamentos — Notion/import incompleto distorce o carryover.
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-  const periodIncludesToday =
-    bounds.period !== 'all' && Boolean(bounds.from && bounds.to && bounds.from <= today && bounds.to >= today)
-
-  let openingBalance = 0
-  let closingBalance = accountBalance
-  let balancesFromAccounts = false
+  // Saldo calculado: opening_balance + Σ caixa (data efetiva).
+  const openings = await sumUserOpeningBalances(userId)
+  let openingBalance = openings
+  let closingBalance = await getUserComputedBalance(userId)
 
   if (bounds.period === 'all') {
-    openingBalance = 0
-    closingBalance = accountBalance
-  } else if (periodIncludesToday) {
-    // Saldo inicial = saldo atual − movimento de caixa do período (data efetiva).
-    // Despesa paga (débito ou crédito) baixa a conta de pagamento (`account_id`).
-    const cashNet = await queryOne<{ sum: string }>(
-      `select coalesce(sum(case
-         when type = 'income' then amount
-         when type = 'adjustment' then amount
-         when type = 'expense' and paid = true then -amount
-         when type = 'transfer' and goal_id is not null
-           and coalesce(goal_direction, 'to_goal') = 'from_goal' then amount
-         when type = 'transfer' and goal_id is not null then -amount
-         else 0 end), 0) as sum
-       from ${T.transactions}
-       where user_id = $1 and ${EFF} between $2::date and $3::date`,
-      [userId, from, to],
-    )
-    openingBalance = accountBalance - toNumber(cashNet?.sum)
-    balancesFromAccounts = true
+    openingBalance = openings
   } else {
-    // Mês/ano passado: sem âncora confiável no ledger Notion — não inventar saldo inicial
-    openingBalance = Number.NaN
-    closingBalance = Number.NaN
+    const cashBefore = await sumUserCash(userId, { beforeExclusive: from })
+    const cashThrough = await sumUserCash(userId, { throughInclusive: to })
+    openingBalance = openings + cashBefore
+    closingBalance = openings + cashThrough
   }
 
   const monthAgg = await queryOne<{
@@ -119,17 +93,11 @@ router.get('/dashboard', async (req, res) => {
   const debitExpense = toNumber(monthAgg?.debit_expense)
   const adjustments = toNumber(monthAgg?.adjustments)
   const goalTransfers = toNumber(monthAgg?.goal_transfers)
-  // Movimento do período (informativo). Com âncora atual, o saldo final = saldo das contas.
+  // Movimento do período (informativo). Fechamento = opening_balance + Σ caixa até o fim.
   const result = income - expense + goalTransfers
-  if (balancesFromAccounts) {
-    // Saldo do mês / fechamento = âncora da conta (OFX/LEDGERBAL ou edição manual) — não reconstruir por fórmula
-    closingBalance = accountBalance
-  } else if (bounds.period === 'all') {
-    closingBalance = accountBalance
-  }
   const savingsRate = income > 0 ? (result / income) * 100 : 0
 
-  const cashflowOpening = Number.isFinite(openingBalance) ? openingBalance : 0
+  const cashflowOpening = openingBalance
 
   const byCategory = await query(
     `select c.name, c.color, coalesce(sum(t.amount),0) as total
@@ -223,6 +191,7 @@ router.get('/dashboard', async (req, res) => {
     userId,
   ])
 
+  const now = new Date()
   const prevFromDate = new Date(now.getFullYear(), now.getMonth() - 1, 1)
   const prevToDate = new Date(now.getFullYear(), now.getMonth(), 0)
   const prevFrom = `${prevFromDate.getFullYear()}-${String(prevFromDate.getMonth() + 1).padStart(2, '0')}-01`
@@ -252,10 +221,10 @@ router.get('/dashboard', async (req, res) => {
 
   res.json({
     period: { from: bounds.from, to: bounds.to, mode: bounds.period },
-    balance: accountBalance,
-    openingBalance: Number.isFinite(openingBalance) ? openingBalance : null,
-    closingBalance: Number.isFinite(closingBalance) ? closingBalance : null,
-    balancesAnchored: balancesFromAccounts || bounds.period === 'all',
+    balance: closingBalance,
+    openingBalance,
+    closingBalance,
+    balancesAnchored: true,
     income,
     expense,
     debitExpense,

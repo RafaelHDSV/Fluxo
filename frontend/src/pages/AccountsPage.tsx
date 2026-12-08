@@ -31,6 +31,7 @@ type Account = {
   name: string
   type: string
   balance: string | number
+  opening_balance?: string | number
   due_day?: number | null
   closing_day?: number | null
   credit_limit?: string | number | null
@@ -39,6 +40,7 @@ type Account = {
 const emptyAccountForm = {
   name: '',
   type: 'checking',
+  opening_balance: '0',
   balance: '0',
   due_day: '',
   closing_day: '',
@@ -76,7 +78,9 @@ export function AccountsPage() {
     const payload = {
       name: form.name,
       type: form.type,
-      balance: Number(form.balance),
+      ...(isCard
+        ? { balance: Number(form.balance) }
+        : { opening_balance: Number(form.opening_balance) }),
       due_day: isCard && form.due_day ? Number(form.due_day) : null,
       closing_day: isCard && form.closing_day ? Number(form.closing_day) : null,
       credit_limit: form.credit_limit ? Number(form.credit_limit) : null,
@@ -93,6 +97,7 @@ export function AccountsPage() {
     setForm({
       name: a.name,
       type: a.type,
+      opening_balance: String(a.opening_balance ?? 0),
       balance: String(a.balance),
       due_day: a.due_day != null ? String(a.due_day) : '',
       closing_day: a.closing_day != null ? String(a.closing_day) : '',
@@ -120,7 +125,9 @@ export function AccountsPage() {
     <div className="space-y-6">
       <header>
         <h1 className="font-display text-2xl font-semibold tracking-tight">Contas</h1>
-        <p className="text-muted-foreground">Contas correntes e cartões de crédito — origens do seu dinheiro.</p>
+        <p className="text-muted-foreground">
+          Contas correntes e cartões — saldo atual da corrente = inicial + lançamentos pagos.
+        </p>
       </header>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
@@ -155,16 +162,47 @@ export function AccountsPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="acc-balance">Saldo</Label>
-              <Input
-                id="acc-balance"
-                type="number"
-                step="0.01"
-                value={form.balance}
-                onChange={(e) => setForm({ ...form, balance: e.target.value })}
-              />
-            </div>
+            {isCardForm ? (
+              <div className="space-y-2">
+                <Label htmlFor="acc-balance">Saldo (cartão)</Label>
+                <Input
+                  id="acc-balance"
+                  type="number"
+                  step="0.01"
+                  value={form.balance}
+                  onChange={(e) => setForm({ ...form, balance: e.target.value })}
+                />
+              </div>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="acc-opening">Saldo inicial</Label>
+                  <Input
+                    id="acc-opening"
+                    type="number"
+                    step="0.01"
+                    value={form.opening_balance}
+                    onChange={(e) => setForm({ ...form, opening_balance: e.target.value })}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Saldo atual = inicial + lançamentos pagos (somente leitura na lista).
+                  </p>
+                </div>
+                {editingId && (
+                  <div className="space-y-2">
+                    <Label htmlFor="acc-balance-ro">Saldo atual</Label>
+                    <Input
+                      id="acc-balance-ro"
+                      type="number"
+                      step="0.01"
+                      value={form.balance}
+                      readOnly
+                      disabled
+                    />
+                  </div>
+                )}
+              </>
+            )}
             {isCardForm && (
               <>
                 <div className="space-y-2">

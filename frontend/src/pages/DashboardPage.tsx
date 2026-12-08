@@ -97,7 +97,7 @@ export function DashboardPage() {
   const goalTransfers = data?.goalTransfers ?? 0
   const debitExpense = data?.debitExpense ?? data?.expense ?? 0
   const receitasTotais = data ? data.income + carryIn : 0
-  // Período atual: Saldo do mês = saldo das contas (Santander). Fora disso, estima pelo movimento.
+  // Saldo do mês = fechamento calculado (opening_balance + Σ caixa até o fim do período).
   const saldoMes = data
     ? data.balancesAnchored
       ? data.balance
@@ -215,7 +215,7 @@ export function DashboardPage() {
               tone={saldoMes >= 0 ? 'positive' : 'negative'}
               hint={
                 data.balancesAnchored
-                  ? 'Saldo atual da conta'
+                  ? 'Calculado: saldo inicial + lançamentos pagos'
                   : goalTransfers !== 0
                     ? `Estimativa do período − aportes · sem cartão`
                     : 'Estimativa: receitas − débitos (sem cartão)'

@@ -1,14 +1,9 @@
 import { Router } from 'express'
-import {
-  applyFundingBalanceDelta,
-  checkingCashDelta,
-} from '../../lib/accountCash.js'
 import { computeCreditDueDate, effectiveDateSql } from '../../lib/creditCycle.js'
 import { query, queryOne } from '../../lib/db.js'
 import {
   applyGoalAmountDelta,
   goalAmountDelta,
-  goalTransferAccountDelta,
   normalizeGoalDirection,
   type GoalDirection,
 } from '../../lib/goalCash.js'
@@ -70,31 +65,6 @@ async function resolveGoalLink(input: {
     goal_id: input.goalId,
     goal_direction: normalizeGoalDirection(input.goalDirection),
   }
-}
-
-/** Caixa na conta: regras normais + transferência ↔ caixinha. */
-function accountCashDelta(input: {
-  type: string
-  amount: number
-  paid: boolean
-  paymentMethod: string | null | undefined
-  goalId: string | null | undefined
-  goalDirection?: GoalDirection | null
-}): number {
-  return (
-    checkingCashDelta({
-      type: input.type,
-      amount: input.amount,
-      paid: input.paid,
-      paymentMethod: input.paymentMethod,
-    }) +
-    goalTransferAccountDelta({
-      type: input.type,
-      amount: input.amount,
-      goalId: input.goalId,
-      goalDirection: input.goalDirection,
-    })
-  )
 }
 
 async function resolveDueDate(input: {
@@ -313,15 +283,6 @@ router.post('/', async (req, res) => {
     goalId: resolvedGoalId,
     goalDirection: resolvedGoalDirection,
   })
-  const cashDelta = accountCashDelta({
-    type: String(type),
-    amount: amountNum,
-    paid,
-    paymentMethod: resolvedMethod,
-    goalId: resolvedGoalId,
-    goalDirection: resolvedGoalDirection,
-  })
-
   if (gDelta < 0 && resolvedGoalId) {
     const goalRow = await queryOne<{ current_amount: string }>(
       `select current_amount from ${T.goals} where id = $1 and user_id = $2`,
@@ -364,12 +325,10 @@ router.post('/', async (req, res) => {
         resolvedGoalDirection,
       ],
     )
-    await applyFundingBalanceDelta(req.userId!, account_id, cashDelta)
     if (gDelta !== 0 && resolvedGoalId && row) {
       const r = await applyGoalAmountDelta(req.userId!, resolvedGoalId, gDelta)
       if (!r.ok) {
         await queryOne(`delete from ${T.transactions} where id = $1 and user_id = $2`, [row.id, req.userId])
-        await applyFundingBalanceDelta(req.userId!, account_id, -cashDelta)
         return res.status(400).json({ error: r.error })
       }
     }
@@ -475,23 +434,6 @@ router.put('/:id', async (req, res) => {
   const newGoalDelta = goalAmountDelta({
     type,
     amount,
-    goalId: newGoalId,
-    goalDirection: newGoalDirection,
-  })
-
-  const oldCash = accountCashDelta({
-    type: existing.type,
-    amount: toNumber(existing.amount),
-    paid: existing.paid,
-    paymentMethod: existing.payment_method,
-    goalId: existing.goal_id,
-    goalDirection: oldGoalDirection,
-  })
-  const newCash = accountCashDelta({
-    type,
-    amount,
-    paid,
-    paymentMethod: payment_method,
     goalId: newGoalId,
     goalDirection: newGoalDirection,
   })
@@ -659,14 +601,6 @@ router.put('/:id', async (req, res) => {
     }
   }
 
-  // Reverte efeito antigo e aplica o novo (conta pode ter mudado)
-  if (existing.account_id === account_id) {
-    await applyFundingBalanceDelta(req.userId!, account_id, newCash - oldCash)
-  } else {
-    await applyFundingBalanceDelta(req.userId!, existing.account_id, -oldCash)
-    await applyFundingBalanceDelta(req.userId!, account_id, newCash)
-  }
-
   res.json(row)
 })
 
@@ -694,16 +628,7 @@ router.delete('/:id', async (req, res) => {
     goalId: existing.goal_id,
     goalDirection: goalDir,
   })
-  const cashDelta = accountCashDelta({
-    type: existing.type,
-    amount: toNumber(existing.amount),
-    paid: existing.paid,
-    paymentMethod: existing.payment_method,
-    goalId: existing.goal_id,
-    goalDirection: goalDir,
-  })
-
-  // Reverse caixinha BEFORE delete/account restore — avoids double money if reverse fails
+  // Reverse caixinha BEFORE delete — avoids inconsistent goal balance if reverse fails
   if (gDelta !== 0 && existing.goal_id) {
     if (gDelta > 0) {
       const goalRow = await queryOne<{ current_amount: string }>(
@@ -729,7 +654,6 @@ router.delete('/:id', async (req, res) => {
     req.params.id,
     req.userId,
   ])
-  await applyFundingBalanceDelta(req.userId!, existing.account_id, -cashDelta)
   res.status(204).send()
 })
 
@@ -794,21 +718,6 @@ router.post('/bulk-delete', async (req, res) => {
      returning id`,
     [req.userId, cleaned],
   )
-  for (const row of existing) {
-    const goalDir = row.goal_id ? normalizeGoalDirection(row.goal_direction) : null
-    await applyFundingBalanceDelta(
-      req.userId!,
-      row.account_id,
-      -accountCashDelta({
-        type: row.type,
-        amount: toNumber(row.amount),
-        paid: row.paid,
-        paymentMethod: row.payment_method,
-        goalId: row.goal_id,
-        goalDirection: goalDir,
-      }),
-    )
-  }
   res.json({ deleted: deleted.length })
 })
 
@@ -826,22 +735,6 @@ router.post('/bulk-paid', async (req, res) => {
     return res.status(400).json({ error: 'ids inválidos' })
   }
 
-  const existing = await query<{
-    id: string
-    type: string
-    amount: string
-    paid: boolean
-    payment_method: string | null
-    account_id: string
-    goal_id: string | null
-    goal_direction: string | null
-  }>(
-    `select id, type, amount, paid, payment_method, account_id, goal_id, goal_direction
-     from ${T.transactions}
-     where user_id = $1 and id = any($2::uuid[]) and type = 'expense'`,
-    [req.userId, cleaned],
-  )
-
   const updated = await query<{ id: string }>(
     `update ${T.transactions}
      set paid = $3, updated_at = now()
@@ -850,30 +743,9 @@ router.post('/bulk-paid', async (req, res) => {
     [req.userId, cleaned, paid],
   )
 
-  // Fluxo manual: marcar pago/não pago move a conta de pagamento (débito e fatura de crédito).
-  for (const row of existing) {
-    if (row.paid === paid) continue
-    const goalDir = row.goal_id ? normalizeGoalDirection(row.goal_direction) : null
-    const oldCash = accountCashDelta({
-      type: row.type,
-      amount: toNumber(row.amount),
-      paid: row.paid,
-      paymentMethod: row.payment_method,
-      goalId: row.goal_id,
-      goalDirection: goalDir,
-    })
-    const newCash = accountCashDelta({
-      type: row.type,
-      amount: toNumber(row.amount),
-      paid,
-      paymentMethod: row.payment_method,
-      goalId: row.goal_id,
-      goalDirection: goalDir,
-    })
-    await applyFundingBalanceDelta(req.userId!, row.account_id, newCash - oldCash)
-  }
-
+  // Saldo da conta é calculado (opening + Σ); marcar pago só altera o flag na tx.
   res.json({ updated: updated.length })
 })
 
 export default router
+

@@ -27,7 +27,7 @@ Controle financeiro pessoal com o **Dashboard** como tela principal: registrar e
 | Área | Entrega |
 |------|---------|
 | Auth | Cadastro/login Supabase (e-mail/senha); dados sob RLS; telas `/login` e `/register` em shell split (formulário + painel com ilustrações do produto, tema-aware). Perfil e categorias padrão são criados no **primeiro uso da API do Fluxo**, não no cadastro em outro app do projects-v1 |
-| Contas | Débito e cartão; saldo âncora (editável; OFX `LEDGERBAL` só se importar OFX) |
+| Contas | Débito e cartão; corrente com saldo **calculado** (inicial + caixa); cartão inalterado |
 | Transações | CRUD; filtros de período; crédito com compra + `due_date`; marcar pago **move** o saldo da conta de pagamento |
 | Importações | CSV Santander (ritual mensal); CSV/OFX genérico fallback; regras; preview + stepper |
 | Orçamentos | Limite por categoria; progresso e alerta |
@@ -77,6 +77,7 @@ cd backend && yarn build
 | 3 | API | Express BFF |
 | 4 | Gráficos | Apache ECharts |
 | 5 | Entrada de dados | Lançamento manual no dia a dia; importação CSV Santander no fechamento do mês |
+| 5b | Saldo | Calculado (`opening_balance` + Σ caixa); sem âncora editável de saldo atual |
 | 6 | Moeda | BRL |
 | 7 | Open Finance | Fora (custo) |
 | 8 | Notion | Carga histórica only; sem sync contínuo |

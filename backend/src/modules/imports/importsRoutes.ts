@@ -199,22 +199,12 @@ router.post('/:id/commit', async (req, res) => {
 
   await queryOne(`update ${T.imports} set status = 'committed' where id = $1`, [imp.id])
 
-  // Preferência: body do client → valor persistido no preview (OFX LEDGERBAL).
-  const ledgerRaw = req.body?.ledger_balance ?? imp.ledger_balance
-  const ledger = ledgerRaw == null || ledgerRaw === '' ? null : Number(ledgerRaw)
-  if (ledger != null && Number.isFinite(ledger)) {
-    await queryOne(`update ${T.accounts} set balance = $1 where id = $2 and user_id = $3`, [
-      ledger,
-      imp.account_id,
-      req.userId,
-    ])
-  }
-
+  // Saldo é calculado (opening_balance + Σ caixa); ledger/OFX não sobrescreve a conta.
   res.json({
     created,
     skipped: rows.length - created,
     skipped_no_category: skippedNoCategory,
-    ledger_balance: ledger,
+    ledger_balance: null,
   })
 })
 
