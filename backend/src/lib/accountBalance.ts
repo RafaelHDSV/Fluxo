@@ -117,7 +117,10 @@ export async function getAccountComputedBalance(userId: string, accountId: strin
   return computedBalance(toNumber(acc.opening_balance), cash)
 }
 
-export async function getUserComputedBalance(userId: string): Promise<number> {
+export async function getUserComputedBalance(
+  userId: string,
+  opts?: CashOpts,
+): Promise<number> {
   const accounts = await query<{ id: string; opening_balance: string }>(
     `select id, coalesce(opening_balance, 0) as opening_balance from ${T.accounts}
      where user_id = $1 and archived = false and type <> 'credit_card'`,
@@ -125,7 +128,7 @@ export async function getUserComputedBalance(userId: string): Promise<number> {
   )
   let total = 0
   for (const a of accounts) {
-    const cash = await sumAccountCash(userId, a.id)
+    const cash = await sumAccountCash(userId, a.id, opts)
     total += computedBalance(toNumber(a.opening_balance), cash)
   }
   return total

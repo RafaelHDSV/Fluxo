@@ -1,9 +1,5 @@
 import { Router } from 'express'
-import {
-  getUserComputedBalance,
-  sumUserCash,
-  sumUserOpeningBalances,
-} from '../../lib/accountBalance.js'
+import { getUserComputedBalance, sumUserOpeningBalances } from '../../lib/accountBalance.js'
 import { effectiveDateSql } from '../../lib/creditCycle.js'
 import { query, queryOne } from '../../lib/db.js'
 import { T } from '../../lib/tables.js'
@@ -49,18 +45,18 @@ router.get('/dashboard', async (req, res) => {
   const to = bounds.to ?? '2100-12-31'
   const userId = req.userId!
 
-  // Saldo calculado: opening_balance + Σ caixa (data efetiva).
+  // Saldo calculado por conta (opening + Σ caixa atribuído, mesma regra do Contas).
+  // Não usar Σ global de txs — divergia do backfill e do cartão pago na corrente.
   const openings = await sumUserOpeningBalances(userId)
   let openingBalance = openings
   let closingBalance = await getUserComputedBalance(userId)
 
   if (bounds.period === 'all') {
     openingBalance = openings
+    closingBalance = await getUserComputedBalance(userId)
   } else {
-    const cashBefore = await sumUserCash(userId, { beforeExclusive: from })
-    const cashThrough = await sumUserCash(userId, { throughInclusive: to })
-    openingBalance = openings + cashBefore
-    closingBalance = openings + cashThrough
+    openingBalance = await getUserComputedBalance(userId, { beforeExclusive: from })
+    closingBalance = await getUserComputedBalance(userId, { throughInclusive: to })
   }
 
   const monthAgg = await queryOne<{
